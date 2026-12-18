@@ -46,6 +46,7 @@ Object detection alone is not enough: a box around the needle says where it is, 
 ## 🏗️ Architecture
 
 ```mermaid
+%%{init: {"htmlLabels": false}}%%
 flowchart LR
     X(["🩻 C-arm X-ray"]):::input --> H["🔴 HSV red mask<br/>2 hue bands, morphology"]:::rule
     X --> Y["🎯 YOLOv8s<br/>needle box"]:::ai
