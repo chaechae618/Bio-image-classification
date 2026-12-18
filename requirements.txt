@@ -1,0 +1,7 @@
+numpy
+opencv-python
+torch>=2.0
+ultralytics
+scikit-learn
+matplotlib
+pyyaml
