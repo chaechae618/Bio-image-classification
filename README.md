@@ -21,6 +21,18 @@
 | My role | Whole pipeline: red-line detection, YOLO training, feature design, classifiers, evaluation |
 | Sibling work | [Needle-insertion-force-prediction](https://github.com/chaechae618/Needle-insertion-force-prediction) and [Medical-Robotic-Arm-Segmentation](https://github.com/chaechae618/Medical-Robotic-Arm-Segmentation), from the same internship |
 
+## 📌 Overview
+
+A three-stage computer vision pipeline that looks at a C-arm X-ray from a spinal needle procedure and decides whether the needle has crossed a reference line.
+The reference line is drawn in red by a clinician to mark the safe limit.
+1. HSV thresholding and morphology find the red line.
+2. A fine-tuned YOLOv8s finds the needle.
+3. Twenty geometric features describing how the two relate feed an ensemble of three MLPs whose votes are blended with softmax weights.
+
+On 100 annotated images (30 crossed, 70 safe), the MLP ensemble reached **accuracy 87.25% and F1 0.88**.
+Re-checking the evaluation for this README showed that the scripts score their models partly on images they trained on.
+A noise experiment shows how much that alone can add (see Evaluation).
+
 ## 💡 Why this exists
 
 > 🩻 *A needle is a thin bright line among bone edges, on a grainy image, and the question is not "where is it" but "is it past the line".*
