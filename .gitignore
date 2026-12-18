@@ -3,3 +3,8 @@ __pycache__/
 *.pt
 *.pth
 runs/
+
+# local secrets: never commit
+.env
+.env.*
+!.env.example

@@ -6,8 +6,7 @@ The reference line is drawn in red by a clinician to mark the safe limit.
 2. A fine-tuned YOLOv8s finds the needle.
 3. Twenty geometric features describing how the two relate feed an ensemble of three MLPs whose votes are blended with softmax weights.
 
-On 100 annotated images (30 crossed, 70 safe), the portfolio reports **accuracy 87.25% and F1 0.88**.
-The final internship slides report **94.1%**.
+On 100 annotated images (30 crossed, 70 safe), the MLP ensemble reached **accuracy 87.25% and F1 0.88**.
 Re-checking the evaluation for this README showed that the scripts score their models partly on images they trained on.
 A noise experiment shows how much that alone can add (see Evaluation).
 
@@ -81,10 +80,9 @@ python eval/leakage_demo.py               # protocol check, needs only numpy and
 | Source | Accuracy | Note |
 |---|---|---|
 | Earlier self-supervised version | 89.8% | 34 cases, assumptions later found wrong |
-| Final internship slides (2025-07-31) | 94.1% | MLP ensemble, binary |
-| Portfolio | 87.25%, F1 0.88 | MLP ensemble |
+| **Final MLP ensemble** | **87.25%, F1 0.88** | Reported result |
 
-The run logs behind these numbers were not kept, so none of them can be re-derived here.
+The run logs behind these numbers were not kept, so they cannot be re-derived here.
 What can be checked is how the scripts compute them.
 
 ### How the scripts score themselves

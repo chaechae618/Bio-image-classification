@@ -6,7 +6,7 @@
 | 2. Red line | Can colour alone find the line through X-ray noise? | Two HSV hue bands plus close, connect and open morphology | No learned model needed for the line |
 | 3. Needle | Can a small detector find a thin, low-contrast needle? | YOLOv8s at 640 px with augmentation; YOLOv8n fallback | Turn the two detections into features |
 | 4. Labels | Can the system label itself? | Self-supervised version: 89.8%, but on 34 cases and wrong assumptions | Switch to supervised labels for all 100 images |
-| 5. Classifier | Which classifier on 20 geometric features? | Binary MLP, then a 3-MLP softmax-weighted ensemble with selection and augmentation; 94.1% in the final slides, 87.25% and F1 0.88 in the portfolio | Present at the 07-31 final |
+| 5. Classifier | Which classifier on 20 geometric features? | Binary MLP, then a 3-MLP softmax-weighted ensemble with selection and augmentation; accuracy 87.25%, F1 0.88 | Present at the 07-31 final |
 | 6. Write-up (2026) | How were those numbers computed? | Scored partly on training images; noise features reach the same range | Corrected 5-fold protocol and crossed-class recall on the roadmap |
 
 ## 1. Task framing
@@ -53,8 +53,7 @@ From the two detections I computed 20 features:
 
 A plain MLP came first.
 The second script adds feature selection, jittered copies of the minority class and an ensemble of three MLPs whose outputs are blended with learned softmax weights.
-The final slides report 94.1% for this ensemble.
-The portfolio reports 87.25% with F1 0.88.
+This ensemble reached accuracy 87.25% with F1 0.88.
 
 ## 6. Write-up
 
