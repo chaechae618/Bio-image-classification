@@ -1,14 +1,18 @@
-# Needle safety check on spinal X-ray images
+<div align="center">
 
-A three-stage computer vision pipeline that looks at a C-arm X-ray from a spinal needle procedure and decides whether the needle has crossed a reference line.
-The reference line is drawn in red by a clinician to mark the safe limit.
-1. HSV thresholding and morphology find the red line.
-2. A fine-tuned YOLOv8s finds the needle.
-3. Twenty geometric features describing how the two relate feed an ensemble of three MLPs whose votes are blended with softmax weights.
+# 🦴 Needle Safety Check on Spinal X-rays
 
-On 100 annotated images (30 crossed, 70 safe), the MLP ensemble reached **accuracy 87.25% and F1 0.88**.
-Re-checking the evaluation for this README showed that the scripts score their models partly on images they trained on.
-A noise experiment shows how much that alone can add (see Evaluation).
+### Has the needle crossed the clinician's red line? A second opinion from the X-ray itself
+
+<img src="https://img.shields.io/badge/YOLOv8s-needle-111F68?style=for-the-badge" alt="YOLOv8s needle"> <img src="https://img.shields.io/badge/OpenCV-HSV-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white" alt="OpenCV HSV"> <img src="https://img.shields.io/badge/MLP-ensemble-EA580C?style=for-the-badge" alt="MLP ensemble"> <img src="https://img.shields.io/badge/DGIST-IBOM%20Lab-0369A1?style=for-the-badge" alt="DGIST IBOM Lab">
+
+[Journey](docs/JOURNEY.md)
+
+</div>
+
+| 🎯 Problem | 🛠️ What I built | 📈 Result |
+|:--|:--|:--|
+| Checking the needle tip against a safety line on noisy fluoroscopy is manual, repeated and done under time pressure | Find the red line with colour masks, find the needle with YOLOv8s, describe their geometry with 20 features, decide with a three-MLP ensemble | Accuracy **87.25 %**, F1 **0.88**<br>A leakage replay shows how much the original split could inflate scores |
 
 | | |
 |---|---|
@@ -17,19 +21,45 @@ A noise experiment shows how much that alone can add (see Evaluation).
 | My role | Whole pipeline: red-line detection, YOLO training, feature design, classifiers, evaluation |
 | Sibling work | [Needle-insertion-force-prediction](https://github.com/chaechae618/Needle-insertion-force-prediction) and [Medical-Robotic-Arm-Segmentation](https://github.com/chaechae618/Medical-Robotic-Arm-Segmentation), from the same internship |
 
-## Why this project
+## 💡 Why this exists
 
-In an epidural injection the clinician steers the needle under C-arm fluoroscopy and keeps checking where the tip sits relative to the target boundary.
-That check is repeated, manual and done under time pressure.
-An automatic second opinion that says "the needle has crossed the limit" would reduce that load, and it is a building block for a robot-assisted procedure.
+> 🩻 *A needle is a thin bright line among bone edges, on a grainy image, and the question is not "where is it" but "is it past the line".*
 
-X-ray makes it harder than it sounds.
-The images are noisy and low in contrast, and a needle is a thin bright line among bone edges.
-Object detection alone is not enough either.
-A box around the needle says where it is, not whether it is past the line.
-The decision depends on the spatial relation between two objects, so the pipeline detects both and then reasons about their geometry.
+In an epidural injection the clinician steers under C-arm fluoroscopy and keeps checking where the tip sits relative to a safe boundary, drawn in red. An automatic second opinion would lighten that load, and it is a building block for robot-assisted procedures.
 
-## Design decisions
+Object detection alone is not enough: a box around the needle says where it is, not whether it has crossed. The answer lives in the **relationship** between two objects, so the pipeline detects both and then reasons about their geometry.
+
+**The question:** can geometry between a detected needle and a detected line give a reliable safe or crossed call?
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    X(["🩻 C-arm X-ray"]):::input --> H["🔴 HSV red mask<br/>2 hue bands, morphology"]:::rule
+    X --> Y["🎯 YOLOv8s<br/>needle box"]:::ai
+    H --> LX["📏 Red line position"]:::rule
+    Y --> NB["📐 Needle box and angle"]:::rule
+    LX & NB --> F["🧮 20 geometric features"]:::rule
+    F --> M1["🧠 MLP 1"]:::ai
+    F --> M2["🧠 MLP 2"]:::ai
+    F --> M3["🧠 MLP 3"]:::ai
+    M1 & M2 & M3 --> V{"🗳️ Softmax-weighted vote"}:::rule
+    V --> OK["🟢 Safe"]:::out
+    V --> NO["🔴 Crossed"]:::warn
+    classDef input fill:#FFF3E0,stroke:#FB8C00,stroke-width:2px,color:#E65100
+    classDef ai fill:#EDE7F6,stroke:#7E57C2,stroke-width:2px,color:#4527A0
+    classDef rule fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20
+    classDef store fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    classDef out fill:#FCE4EC,stroke:#D81B60,stroke-width:2px,color:#880E4F
+    classDef warn fill:#FFEBEE,stroke:#E53935,stroke-width:2px,color:#B71C1C
+    classDef hw fill:#ECEFF1,stroke:#546E7A,stroke-width:2px,color:#263238
+```
+
+The appendix of the final slides also states a plain rule.
+If the line's x-coordinate falls inside the needle box's horizontal span, the needle crosses.
+That rule is the natural baseline for the learned classifier.
+
+## 🧭 Design decisions
 
 | Decision | Alternative we rejected | Why |
 |---|---|---|
@@ -40,25 +70,7 @@ The decision depends on the spatial relation between two objects, so the pipelin
 | Supervised labels for all 100 images | The earlier self-supervised approach | The self-supervised version reached 89.8% but rested on 34 cases and assumptions that turned out wrong |
 | Compare a plain binary classifier with a version that adds feature selection and minority augmentation | Ship one variant | The two scripts disagree on how much the extra steps help. Both still predict the same two classes (the second was originally named "multi-class") |
 
-## How it works
-
-```mermaid
-flowchart LR
-    A["C-arm X-ray"] --> B["HSV red mask<br/>2 hue bands + morphology"]
-    A --> C["YOLOv8s<br/>needle box"]
-    B --> D["red line x"]
-    C --> E["needle box and angle"]
-    D --> F["20 geometric features"]
-    E --> F
-    F --> G["3 MLPs<br/>softmax-weighted blend"]
-    G --> H["safe / crossed"]
-```
-
-The appendix of the final slides also states a plain rule.
-If the line's x-coordinate falls inside the needle box's horizontal span, the needle crosses.
-That rule is the natural baseline for the learned classifier.
-
-## Installation and usage
+## 🚀 Quick start
 
 The X-ray images belong to the lab and are not included.
 The ground-truth sets in `get_correct_ground_truth_labels()` are published empty.
@@ -73,7 +85,7 @@ python model/mlp_ensemble_classifier.py   # + feature selection, augmentation, 3
 python eval/leakage_demo.py               # protocol check, needs only numpy and scikit-learn
 ```
 
-## Evaluation
+## 📊 Evaluation
 
 ### What was reported
 
@@ -122,7 +134,7 @@ That number was never reported.
 - Two images were dropped when building the YOLO dataset because their annotations failed.
 - Validation doubled as the selection set. There is no untouched test set.
 
-## What came next
+## 🔭 What came next
 
 At the 2025-07-31 presentation this pipeline formed the middle of the lab's procedure-assist picture.
 The arm is segmented in camera images ([Medical-Robotic-Arm-Segmentation](https://github.com/chaechae618/Medical-Robotic-Arm-Segmentation)), the X-ray says whether the needle is past the limit, and the optical force signal marks the moment of puncture ([Needle-insertion-force-prediction](https://github.com/chaechae618/Needle-insertion-force-prediction)).
@@ -133,7 +145,7 @@ Roadmap:
 3. Replace the drawn red line with a detected anatomical landmark so that the check works on unannotated images.
 4. Collect images from more procedures before quoting accuracy again.
 
-## Repository layout
+## 🗂️ Repository layout
 
 ```
 model/yolov8_needle_detection.py   YOLO dataset preparation and needle detector training
@@ -144,7 +156,7 @@ eval/leakage_demo_result.txt       its output
 docs/JOURNEY.md                    how the pipeline and its evaluation evolved
 ```
 
-## What I learned
+## 🧠 What I learned
 
 With 100 images, the evaluation protocol decides the result more than the model does.
 Selecting features or augmenting before the split looks harmless and is not.
